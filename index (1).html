@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CUADRE BANCOS SALA TURNO P.M</title>
+  <style>
+    /* ===== Tokens estilo macOS ===== */
+    :root{
+      --accent:#0a84ff; --bg:#e9ecf1; --text-primary:#1d1d1f; --text-secondary:#6e6e73;
+      --window-bg:rgba(255,255,255,.65); --window-border:rgba(60,60,67,.14); --window-shadow:0 20px 40px rgba(0,0,0,.15);
+      --surface:rgba(255,255,255,.7); --surface-border:rgba(60,60,67,.1); --input-bg:rgba(255,255,255,.65);
+      --input-border:rgba(60,60,67,.2); --muted:#8e8e93;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0f1115; --text-primary:#f5f5f7; --text-secondary:#a1a1a6;
+        --window-bg:rgba(22,22,24,.68); --window-border:rgba(255,255,255,.08); --window-shadow:0 20px 50px rgba(0,0,0,.6);
+        --surface:rgba(30,30,32,.7); --surface-border:rgba(255,255,255,.08);
+        --input-bg:rgba(36,36,38,.7); --input-border:rgba(255,255,255,.12); --muted:#9a9aa0;
+      }
+    }
+
+    /* ===== Fondo macOS ===== */
+    body{
+      margin:0;min-height:100svh;display:flex;justify-content:center;align-items:flex-start;padding:32px;
+      background:var(--bg);color:var(--text-primary);
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;position:relative;overflow-x:hidden;
+    }
+    .bg-mesh{
+      position:fixed;inset:-10%;z-index:-1;pointer-events:none;filter:blur(40px);opacity:.55;
+      animation:meshFloat 28s ease-in-out infinite alternate;
+      background:
+        radial-gradient(700px 500px at 10% 0%, color-mix(in oklab, var(--accent) 25%, transparent), transparent 65%),
+        radial-gradient(600px 450px at 90% 20%, rgba(255,149,0,0.25), transparent 60%),
+        radial-gradient(600px 450px at 40% 100%, rgba(52,199,89,0.18), transparent 60%);
+    }
+    @media (prefers-color-scheme: dark){.bg-mesh{opacity:.35}}
+    @keyframes meshFloat{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(0,-10px,0) scale(1.02)}100%{transform:translate3d(0,0,0) scale(1)}}
+
+    /* ===== Ventana macOS ===== */
+    .mac-window{width:min(100%,980px);border:1px solid var(--window-border);background:var(--window-bg);
+      backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+      border-radius:14px;box-shadow:var(--window-shadow);overflow:clip;transition:width .2s ease;}
+    .mac-window.max{width:min(95vw,1200px)}
+    .titlebar{height:48px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:0 12px;
+      border-bottom:1px solid var(--surface-border);
+      background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));}
+    @media (prefers-color-scheme: dark){.titlebar{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0))}}
+    .traffic-lights{display:inline-flex;gap:8px;align-items:center}
+    .tl{width:12px;height:12px;border-radius:50%;border:.5px solid rgba(0,0,0,.15);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3);cursor:pointer}
+    .tl.close{background:#ff5f57}.tl.minimize{background:#ffbd2e}.tl.zoom{background:#28c940}
+    .window-title{text-align:center;font-weight:600;color:var(--text-secondary);user-select:none;font-size:13px}
+    .titlebar-controls{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;color:var(--text-secondary)}
+    .select-compact{border:1px solid var(--surface-border);background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.35));
+      color:var(--text-primary);padding:6px 10px;border-radius:10px;cursor:pointer;font-weight:600;outline:none}
+    @media (prefers-color-scheme: dark){.select-compact{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04))}}
+    .reopen-btn{position:fixed;bottom:16px;left:16px;z-index:10;display:none;padding:10px 12px;border-radius:12px;border:1px solid var(--surface-border);
+      background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.35));color:var(--text-primary);font-weight:700;cursor:pointer;
+      box-shadow:0 8px 30px rgba(0,0,0,.12);}
+
+    .window-content{padding:18px 18px 22px}
+    .contenedor-principal{background:transparent !important;border:none !important;box-shadow:none !important;padding:0 !important;width:100%;
+      display:flex;flex-direction:column;gap:16px}
+    h1,h2{text-align:center;margin:0 0 4px 0;color:var(--text-primary);text-shadow:none}
+    h1{font-size:20px;font-weight:700} h2{font-size:13px;font-weight:500;color:var(--text-secondary)}
+
+    .form-container,.summary-section,.saved-cuadres-section,.print-view-section{
+      background:var(--surface);border:1px solid var(--surface-border);border-radius:12px;padding:16px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+    h3,h4,h5{text-align:center;margin:0 0 12px 0;color:var(--text-primary)} h3{font-size:16px} h4{font-size:15px} h5{font-size:14px;color:var(--text-secondary)}
+
+    .form-group{margin-bottom:12px}
+    label{display:block;margin-bottom:6px;font-size:12.5px;color:var(--text-secondary);font-weight:600}
+    input[type="text"],input[type="number"],select,textarea{
+      width:100%;padding:10px 12px;border:1px solid var(--input-border);border-radius:10px;font-size:14px;background-color:var(--input-bg);
+      color:var(--text-primary);transition:border-color .2s ease,background-color .2s ease,box-shadow .2s ease;outline:none}
+    input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
+      border-color:color-mix(in oklab,var(--accent) 60%,#fff 40%);
+      box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 20%,transparent)}
+    input[readonly]{opacity:.9}
+
+    .ident-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
+    .icon-btn{height:40px;aspect-ratio:1/1;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--surface-border);
+      border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.35));font-size:18px;cursor:pointer}
+    @media (prefers-color-scheme: dark){.icon-btn{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04))}}
+    /* Solo bloquea inputs con .lockable */
+    .locked .lockable{background:rgba(127,127,127,.1);pointer-events:none}
+
+    .button-group{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+    .button-group button,.add-cheque-button,.saved-cuadre-item .action-buttons,.modal-button-group button,#btnPrintCuadres,.reopen-btn{
+      border:1px solid var(--surface-border);background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.35));
+      color:var(--text-primary);padding:9px 14px;font-weight:600;border-radius:10px;cursor:pointer;
+      transition:transform .05s,box-shadow .15s,background .2s,border-color .2s;
+      box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 2px rgba(0,0,0,.06)}
+    @media (prefers-color-scheme: dark){
+      .button-group button,.add-cheque-button,.saved-cuadre-item .action-buttons,.modal-button-group button,#btnPrintCuadres,.reopen-btn{
+        background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04));
+        box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 1px 2px rgba(0,0,0,.4)}}
+    .button-group button:hover,.add-cheque-button:hover,.saved-cuadre-item .action-buttons:hover,.modal-button-group button:hover,#btnPrintCuadres:hover,.reopen-btn:hover{
+      border-color:color-mix(in oklab,var(--accent) 45%,var(--surface-border));box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 18%,transparent)}
+    #btnGuardarCuadre,#btnGenerarPDF,#btnOpenChequesModal,#btnOpenDenominationsModal{
+      background:linear-gradient(180deg,color-mix(in oklab,var(--accent) 25%,#fff 75%),color-mix(in oklab,var(--accent) 15%,#fff 85%));
+      border-color:color-mix(in oklab,var(--accent) 35%,var(--surface-border));color:#0b3d8a}
+    @media (prefers-color-scheme: dark){
+      #btnGuardarCuadre,#btnGenerarPDF,#btnOpenChequesModal,#btnOpenDenominationsModal{
+        background:linear-gradient(180deg,color-mix(in oklab,var(--accent) 20%,#000 80%),color-mix(in oklab,var(--accent) 10%,#000 90%));color:#d7e6ff}}
+    #btnEliminarCuadre,#btnBorrarTodo,.btn-remove-cheque{
+      background:linear-gradient(180deg,rgba(255,89,88,.16),rgba(255,89,88,.10));border-color:rgba(255,89,88,.35);color:#a40000}
+    @media (prefers-color-scheme: dark){#btnEliminarCuadre,#btnBorrarTodo,.btn-remove-cheque{color:#ffb3b3}}
+
+    .summary-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+    .summary-table th,.summary-table td{border:1px solid var(--surface-border);padding:8px;text-align:left}
+    .summary-table th{background:color-mix(in oklab,var(--surface) 80%,#fff 20%);color:var(--text-secondary)}
+    .total-value{font-weight:700;text-align:right}
+
+    .saved-cuadres-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:12px}
+    .saved-cuadre-item{background:var(--surface);border:1px solid var(--surface-border);padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:6px;transition:transform .15s,box-shadow .15s}
+    .saved-cuadre-item:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.08)}
+    .saved-cuadre-item p{margin:0;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+    .id-paquete-display{font-weight:700;color:var(--accent);text-align:center}
+
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;justify-content:center;align-items:center;z-index:1000;opacity:0;transition:opacity .25s}
+    .modal-overlay.active{display:flex;opacity:1}
+    .modal-content{background:var(--window-bg);border:1px solid var(--window-border);border-radius:14px;
+      backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+      padding:18px;max-width:900px;width:min(92vw,900px);max-height:86vh;overflow:auto;box-shadow:var(--window-shadow);
+      position:relative;transform:translateY(12px) scale(.98);transition:transform .25s;color:var(--text-primary)}
+    .modal-overlay.active .modal-content{transform:translateY(0) scale(1)}
+    .modal-close{position:absolute;top:8px;right:12px;font-size:26px;color:var(--muted);cursor:pointer;line-height:1}
+    .modal-close:hover{color:var(--text-secondary)}
+
+    .cash-denomination-content{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+    .cash-denomination-column{flex:1;min-width:260px;max-width:480px}
+    .denomination-item{display:grid;grid-template-columns:110px 1fr 120px;align-items:center;gap:10px;margin-bottom:10px}
+    .denomination-item label{text-align:right}
+    .denomination-item input{text-align:center}
+    .denomination-display-value{text-align:right;font-weight:700;color:var(--text-primary);
+      background:color-mix(in oklab,var(--surface) 80%,#fff 20%);border:1px solid var(--surface-border);
+      padding:6px 8px;border-radius:8px;font-feature-settings:"tnum"}
+
+    #diferenciaTotalFinal{font-weight:700}
+    #diferenciaTotalFinal[value="0.00"]{color:#2E7D32}
+
+    @media print{
+      body{background:#fff;color:#000;padding:0}
+      .titlebar,.button-group,.tabs,.modal-overlay,.reopen-btn,.bg-mesh{display:none !important}
+      .mac-window,.window-content{box-shadow:none !important;border:none !important;background:#fff !important}
+      .contenedor-principal>h1,.contenedor-principal>h2,
+      .tab-content.content1 .form-container,
+      .tab-content.content1 .button-group,
+      .tab-content.content1 .saved-cuadres-section,
+      .tab-content.content1 .summary-section,
+      #dateTimeContainer{display:none !important}
+      .tab-content.content1 .print-view-section{display:block !important;padding:0;margin:0;background:transparent;border:none}
+      .tab-content.content1 .print-view-section h4{color:#000;text-align:center;margin-bottom:16px}
+      .tab-content.content1 .print-view-container{display:flex;flex-wrap:wrap;gap:12px}
+      .tab-content.content1 .single-cuadre-print{width:30%;margin:4px;background:#f9f9f9;border:1px solid #ccc;color:#000;page-break-inside:avoid}
+      .tab-content.content1 .single-cuadre-print table th{background:#eee;color:#333}
+      .tab-content.content1 .single-cuadre-print table,.tab-content.content1 .single-cuadre-print table td{color:#000;border-color:#ccc}
+      .tab-content.content1 .single-cuadre-print table td{font-size:.75em}
+      @page{size:letter portrait;margin:1cm;@bottom-center{content:"Página " counter(page) " de " counter(pages);font-size:8pt;color:#555}}
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh" aria-hidden="true"></div>
+
+  <button id="reopenBtn" class="reopen-btn" title="Reabrir CUADRE BANCOS">Reabrir CUADRE</button>
+
+  <div class="mac-window" id="macWindow">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="tl close" id="btnClose" title="Cerrar"></div>
+        <div class="tl minimize" id="btnMinimize" title="Minimizar"></div>
+        <div class="tl zoom" id="btnZoom" title="Zoom"></div>
+      </div>
+      <div class="window-title">CUADRE BANCOS • M.V.C.G.</div>
+      <div class="titlebar-controls">
+        <select id="themeSelect" class="select-compact" title="Tema">
+          <option value="system">Sistema</option>
+          <option value="light">Claro</option>
+          <option value="dark">Oscuro</option>
+        </select>
+        <select id="accentSelect" class="select-compact" title="Acento">
+          <option value="#0a84ff">Azul</option>
+          <option value="#34c759">Verde</option>
+          <option value="#ff9f0a">Naranja</option>
+          <option value="#ff3b30">Rojo</option>
+          <option value="#af52de">Morado</option>
+          <option value="#ff375f">Rosa</option>
+          <option value="#8e8e93">Grafito</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="window-content">
+      <div class="contenedor-principal" id="main-app-container">
+        <h1>CUADRE BANCOS</h1>
+        <h2>M.V.C.G.</h2>
+
+        <div class="tab-content content1" style="display:block">
+          <div id="dateTimeContainer" style="text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+            <p id="digitalDate" style="font-size:1.1rem;margin:.2rem 0;"></p>
+            <p id="digitalTime" style="font-size:1.5rem;margin:.2rem 0;"></p>
+          </div>
+
+          <div class="form-container">
+            <h3>Remesas</h3>
+            <form id="mainForm">
+              <div class="form-group">
+                <label for="monedaValor">Seleccionar Moneda:</label>
+                <select id="monedaValor" name="monedaValor">
+                  <option value="GTQ">Quetzales (GTQ)</option>
+                  <option value="USD">Dólares (USD)</option>
+                  <option value="EUR">Euros (EUR)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="bancoSeleccion">Seleccionar Banco:</label>
+                <select id="bancoSeleccion" name="bancoSeleccion">
+                  <option value="INTERBANCO">INTERBANCO</option>
+                  <option value="PROMERICA">PROMERICA</option>
+                  <option value="FICOHSA">FICOHSA</option>
+                  <option value="G&T">G&T</option>
+                  <option value="BAM">BAM</option>
+                  <option value="CHN">CHN</option>
+                  <option value="BANCO INMOBILIARIO">BANCO INMOBILIARIO</option>
+                  <option value="OTRO">OTRO</option>
+                </select>
+              </div>
+
+              <!-- Identificación con candado -->
+              <div class="form-group ident-row" id="identGroup">
+                <div>
+                  <label for="numeroModulo">Número de Módulo:</label>
+                  <input type="text" id="numeroModulo" name="numeroModulo" class="lockable" placeholder="Ej: 01">
+                </div>
+                <div>
+                  <label for="codigoCampo">Código:</label>
+                  <input type="text" id="codigoCampo" name="codigoCampo" class="lockable" placeholder="Ej: ABC-123">
+                </div>
+                <div>
+                  <label for="idPaquete">ID Paquete / No. de Bolsa:</label>
+                  <input type="text" id="idPaquete" name="idPaquete" placeholder="Ej: PQT-2025-001">
+                </div>
+                <button type="button" id="lockInfoBtn" class="icon-btn" aria-pressed="false" title="Bloquear/Desbloquear identificación">🔓</button>
+              </div>
+
+              <div class="form-group">
+                <label for="valorTeorico">Valor Teórico Contenido:</label>
+                <input type="number" id="valorTeorico" name="valorTeorico" placeholder="Valor numérico esperado" step="0.01">
+              </div>
+
+              <div class="button-group" style="margin-bottom:8px">
+                <button type="button" id="btnOpenChequesModal">Administrar Cheques</button>
+                <button type="button" id="btnOpenDenominationsModal">Administrar Billetes y Monedas</button>
+              </div>
+
+              <div class="form-group">
+                <label for="diferenciaValores">Diferencia (Contado - Teórico):</label>
+                <input type="text" id="diferenciaValores" name="diferenciaValores" readonly placeholder="Se calculará automáticamente">
+              </div>
+
+              <div class="button-group">
+                <button type="button" id="btnGuardarCuadre">Guardar Cuadre</button>
+                <button type="button" id="btnGenerarPDF">Generar PDF</button>
+                <button type="button" id="btnEliminarCuadre">Eliminar Cuadre Seleccionado</button>
+                <button type="button" id="btnBorrarTodo">Borrar Todos los Datos</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="summary-section">
+            <h4>Resumen y Verificación</h4>
+            <h5>Total de Cheques</h5>
+            <table class="summary-table">
+              <thead><tr><th>Concepto</th><th>Valor</th></tr></thead>
+              <tbody><tr><td>Total Cheques</td><td id="totalCheques" class="total-value">0.00</td></tr></tbody>
+            </table>
+
+            <h5>Total de Moneda Contada</h5>
+            <table class="summary-table">
+              <thead><tr><th>Concepto</th><th>Valor Contado</th></tr></thead>
+              <tbody><tr><td>Total Billetes y Monedas</td><td id="totalBilletesMonedas" class="total-value">0.00</td></tr></tbody>
+            </table>
+
+            <div class="summary-difference-container" style="margin-top:10px">
+              <label for="diferenciaTotalFinal">Diferencia Final (Teórico - Ingresado):</label>
+              <input type="text" id="diferenciaTotalFinal" name="diferenciaTotalFinal" readonly value="0.00">
+            </div>
+          </div>
+
+          <div class="saved-cuadres-section">
+            <h4>Cuadres Guardados</h4>
+            <div id="savedCuadresContainer" class="saved-cuadres-container"></div>
+          </div>
+
+          <div class="print-view-section">
+            <h4>Vista de Cuadres para Impresión</h4>
+            <div class="button-group">
+              <button type="button" id="btnPrintCuadres">Imprimir Cuadres</button>
+            </div>
+            <div id="printCuadresContainer" class="print-view-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modales -->
+  <div id="cheques-modal-overlay" class="modal-overlay">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeModal('cheques')">&times;</span>
+      <h4>Apartado de Cheques</h4>
+      <div id="chequeFieldsContainer"></div>
+      <div class="modal-button-group">
+        <button type="button" class="add-cheque-button" id="btnAddCheque">Añadir Cheque</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="denominations-modal-overlay" class="modal-overlay">
+    <div class="modal-content">
+      <span class="modal-close" onclick="closeModal('denominations')">&times;</span>
+      <h4>Billetes y Monedas</h4>
+      <p style="text-align:center;color:var(--text-secondary);margin-top:0">Ingresa la cantidad de piezas de cada denominación.</p>
+      <div id="denominationFields" class="cash-denomination-content"></div>
+      <div class="modal-button-group">
+        <button type="button" onclick="closeModal('denominations')">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Librerías externas (CORRECTAS) ===== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
+  <script>
+    /* ===== Referencias ===== */
+    const mainForm = document.getElementById('mainForm');
+    const valorTeoricoInput = document.getElementById('valorTeorico');
+    const diferenciaValoresInput = document.getElementById('diferenciaValores');
+    const totalChequesSpan = document.getElementById('totalCheques');
+    const totalBilletesMonedasSpan = document.getElementById('totalBilletesMonedas');
+    const diferenciaTotalFinalInput = document.getElementById('diferenciaTotalFinal');
+
+    const numeroModuloInput = document.getElementById('numeroModulo');
+    const codigoInput = document.getElementById('codigoCampo');
+    const idPaqueteInput = document.getElementById('idPaquete');
+    const identGroup = document.getElementById('identGroup');
+    const lockInfoBtn = document.getElementById('lockInfoBtn');
+
+    const monedaValorSelect = document.getElementById('monedaValor');
+    const bancoSeleccionSelect = document.getElementById('bancoSeleccion');
+    const digitalTime = document.getElementById('digitalTime');
+    const digitalDate = document.getElementById('digitalDate');
+
+    const chequesModalOverlay = document.getElementById('cheques-modal-overlay');
+    const denominationsModalOverlay = document.getElementById('denominations-modal-overlay');
+    const chequeFieldsContainer = document.getElementById('chequeFieldsContainer');
+    const denominationFieldsContainer = document.getElementById('denominationFields');
+    const btnAddCheque = document.getElementById('btnAddCheque');
+
+    const btnOpenChequesModal = document.getElementById('btnOpenChequesModal');
+    const btnOpenDenominationsModal = document.getElementById('btnOpenDenominationsModal');
+    const btnGuardarCuadre = document.getElementById('btnGuardarCuadre');
+    const btnGenerarPDF = document.getElementById('btnGenerarPDF');
+    const btnEliminarCuadre = document.getElementById('btnEliminarCuadre');
+    const btnBorrarTodo = document.getElementById('btnBorrarTodo');
+    const btnPrintCuadres = document.getElementById('btnPrintCuadres');
+    const savedCuadresContainer = document.getElementById('savedCuadresContainer');
+
+    const macWindow = document.getElementById('macWindow');
+    const btnClose = document.getElementById('btnClose');
+    const btnMinimize = document.getElementById('btnMinimize');
+    const btnZoom = document.getElementById('btnZoom');
+    const reopenBtn = document.getElementById('reopenBtn');
+
+    const themeSelect = document.getElementById('themeSelect');
+    const accentSelect = document.getElementById('accentSelect');
+
+    let cuadresGuardados = JSON.parse(localStorage.getItem('cuadresGuardados')) || [];
+    let nextCuadreId = cuadresGuardados.length>0 ? Math.max(...cuadresGuardados.map(c=>c.id))+1 : 1;
+    let nextChequeId = 1;
+
+    let totalEfectivoContado = 0;
+    let totalChequesContados = 0;
+
+    /* ===== Persistencia Módulo/Código ===== */
+    const MOD_KEY='persist_numero_modulo';
+    const COD_KEY='persist_codigo';
+    function loadPersistedIdent(){
+      numeroModuloInput.value = localStorage.getItem(MOD_KEY) || '';
+      codigoInput.value = localStorage.getItem(COD_KEY) || '';
+    }
+    function persistIdent(){
+      localStorage.setItem(MOD_KEY,(numeroModuloInput.value||'').trim());
+      localStorage.setItem(COD_KEY,(codigoInput.value||'').trim());
+    }
+    numeroModuloInput.addEventListener('input',persistIdent);
+    codigoInput.addEventListener('input',persistIdent);
+
+    /* ===== Tema/acento ===== */
+    const LIGHT_VARS={"--bg":"#e9ecf1","--text-primary":"#1d1d1f","--text-secondary":"#6e6e73","--window-bg":"rgba(255,255,255,0.65)","--window-border":"rgba(60,60,67,0.14)","--window-shadow":"0 20px 40px rgba(0,0,0,0.15)","--surface":"rgba(255,255,255,0.7)","--surface-border":"rgba(60,60,67,0.1)","--input-bg":"rgba(255,255,255,0.65)","--input-border":"rgba(60,60,67,0.2)","--muted":"#8e8e93"};
+    const DARK_VARS={"--bg":"#0f1115","--text-primary":"#f5f5f7","--text-secondary":"#a1a1a6","--window-bg":"rgba(22,22,24,0.68)","--window-border":"rgba(255,255,255,0.08)","--window-shadow":"0 20px 50px rgba(0,0,0,0.6)","--surface":"rgba(30,30,32,0.7)","--surface-border":"rgba(255,255,255,0.08)","--input-bg":"rgba(36,36,38,0.7)","--input-border":"rgba(255,255,255,0.12)","--muted":"#9a9aa0"};
+    function setCSSVars(v){const r=document.documentElement;Object.entries(v).forEach(([k,val])=>r.style.setProperty(k,val))}
+    function applyTheme(t){ if(t==='system'){Object.keys(LIGHT_VARS).forEach(k=>document.documentElement.style.removeProperty(k));}
+      else if(t==='light') setCSSVars(LIGHT_VARS); else if(t==='dark') setCSSVars(DARK_VARS);
+      localStorage.setItem('ui_theme',t);}
+    function applyAccent(hex){document.documentElement.style.setProperty('--accent',hex);localStorage.setItem('ui_accent',hex);}
+    (function initUI(){const t=localStorage.getItem('ui_theme')||'system';const a=localStorage.getItem('ui_accent')||'#0a84ff';
+      themeSelect.value=t;accentSelect.value=a;applyTheme(t);applyAccent(a);})();
+    themeSelect.addEventListener('change',e=>applyTheme(e.target.value));
+    accentSelect.addEventListener('change',e=>applyAccent(e.target.value));
+
+    /* ===== Denominaciones ===== */
+    const denominaciones={
+      GTQ:{billetes:{'b_200':200,'b_100':100,'b_50':50,'b_20':20,'b_10':10,'b_5':5,'b_1':1},monedas:{'m_1':1,'m_0.50':0.50,'m_0.25':0.25,'m_0.10':0.10,'m_0.05':0.05,'m_0.01':0.01}},
+      USD:{billetes:{'b_100':100,'b_50':50,'b_20':20,'b_10':10,'b_5':5,'b_2':2,'b_1':1},monedas:{'m_0.50':0.50,'m_0.25':0.25,'m_0.10':0.10,'m_0.05':0.05,'m_0.01':0.01}},
+      EUR:{billetes:{'b_200':200,'b_100':100,'b_50':50,'b_20':20,'b_10':10,'b_5':5},monedas:{'m_2':2,'m_1':1,'m_0.50':0.50,'m_0.20':0.20,'m_0.10':0.10,'m_0.05':0.05,'m_0.02':0.02,'m_0.01':0.01}}
+    };
+
+    function openModal(n){ if(n==='cheques') chequesModalOverlay.classList.add('active'); else if(n==='denominations') denominationsModalOverlay.classList.add('active');}
+    function closeModal(n){ if(n==='cheques') chequesModalOverlay.classList.remove('active'); else if(n==='denominations') denominationsModalOverlay.classList.remove('active');}
+
+    function formatNumber(v,c='GTQ'){ if(isNaN(v)||v===null||v==='') v=0; const num=parseFloat(v);
+      let opt={minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true}; let loc='es-GT';
+      if(c==='USD') loc='en-US'; else if(c==='EUR') loc='de-DE'; return num.toLocaleString(loc,opt);}
+
+    function calcularTotalBilletesMonedas(){
+      let total=0; const cur=monedaValorSelect.value;
+      document.querySelectorAll('.denomination-amount').forEach(input=>{
+        const key=input.dataset.denomination; let val=0;
+        if(key.startsWith('b_')) val=denominaciones[cur].billetes[key]; else if(key.startsWith('m_')) val=denominaciones[cur].monedas[key];
+        const qty=parseInt(input.value)||0; const subtotal=val*qty; total+=subtotal;
+        const span=input.parentElement.querySelector('.denomination-display-value'); if(span) span.textContent=formatNumber(subtotal,cur);
+      });
+      totalEfectivoContado=total; totalBilletesMonedasSpan.textContent=formatNumber(total,cur);
+      calcularDiferenciaPrincipal(); calcularDiferenciaTotal();
+    }
+    function calcularDiferenciaPrincipal(){
+      const total=totalEfectivoContado+totalChequesContados;
+      const teo=parseFloat(valorTeoricoInput.value)||0;
+      const dif=total-teo;
+      diferenciaValoresInput.value=formatNumber(dif,monedaValorSelect.value);
+      diferenciaValoresInput.style.color=(dif!==0)?'#B71C1C':'#2E7D32';
+      calcularDiferenciaTotal();
+    }
+    function calcularTotalCheques(){
+      let t=0; document.querySelectorAll('.cheque-valor').forEach(i=>t+=parseFloat(i.value)||0);
+      totalChequesContados=t; totalChequesSpan.textContent=formatNumber(t,monedaValorSelect.value);
+      calcularDiferenciaPrincipal(); calcularDiferenciaTotal();
+    }
+    function calcularDiferenciaTotal(){
+      const teo=parseFloat(valorTeoricoInput.value)||0;
+      const ingresado=totalEfectivoContado+totalChequesContados;
+      const dif=teo-ingresado;
+      diferenciaTotalFinalInput.value=formatNumber(dif,monedaValorSelect.value);
+      diferenciaTotalFinalInput.style.color=(dif!==0)?'#B71C1C':'#2E7D32';
+    }
+
+    function renderDenominationFields(){
+      denominationFieldsContainer.innerHTML='';
+      const cur=monedaValorSelect.value; const den=denominaciones[cur];
+
+      const billsCol=document.createElement('div'); billsCol.classList.add('cash-denomination-column');
+      const billsTitle=document.createElement('h5'); billsTitle.textContent='Billetes'; billsCol.appendChild(billsTitle);
+      for(const key in den.billetes){
+        const val=den.billetes[key];
+        const item=document.createElement('div'); item.classList.add('denomination-item');
+        const label=document.createElement('label'); const prefix=cur==='GTQ'?'Q ':cur==='USD'?'$ ':'€ ';
+        label.textContent=`${prefix}${formatNumber(val,cur).replace(/[,.]00$/,'')}`; item.appendChild(label);
+        const input=document.createElement('input'); input.type='number'; input.min='0'; input.placeholder='0'; input.dataset.denomination=key; input.classList.add('denomination-amount'); input.addEventListener('input',calcularTotalBilletesMonedas); item.appendChild(input);
+        const span=document.createElement('span'); span.classList.add('denomination-display-value'); span.textContent=formatNumber(0,cur); item.appendChild(span);
+        billsCol.appendChild(item);
+      }
+      denominationFieldsContainer.appendChild(billsCol);
+
+      const coinsCol=document.createElement('div'); coinsCol.classList.add('cash-denomination-column');
+      const coinsTitle=document.createElement('h5'); coinsTitle.textContent='Monedas'; coinsCol.appendChild(coinsTitle);
+      for(const key in den.monedas){
+        const val=den.monedas[key];
+        const item=document.createElement('div'); item.classList.add('denomination-item');
+        const label=document.createElement('label'); const prefix=cur==='GTQ'?'Q ':cur==='USD'?'$ ':'€ ';
+        const text=val<1?val.toFixed(2):formatNumber(val,cur).replace(/[,.]00$/,'');
+        label.textContent=`${prefix}${text}`; item.appendChild(label);
+        const input=document.createElement('input'); input.type='number'; input.min='0'; input.placeholder='0'; input.dataset.denomination=key; input.classList.add('denomination-amount'); input.addEventListener('input',calcularTotalBilletesMonedas); item.appendChild(input);
+        const span=document.createElement('span'); span.classList.add('denomination-display-value'); span.textContent=formatNumber(0,cur); item.appendChild(span);
+        coinsCol.appendChild(item);
+      }
+      denominationFieldsContainer.appendChild(coinsCol);
+      calcularTotalBilletesMonedas();
+    }
+
+    function addChequeField(data={}){
+      const div=document.createElement('div'); div.classList.add('cheque-item'); div.dataset.chequeId=data.id||nextChequeId++;
+      div.innerHTML=`
+        <div class="form-group"><label>Banco:</label><input type="text" class="cheque-banco" placeholder="Nombre del banco" value="${data.banco||''}"></div>
+        <div class="form-group"><label>Número de Documento:</label><input type="text" class="cheque-num-documento" placeholder="Ej: 123456789" value="${data.numero||''}"></div>
+        <div class="form-group"><label>Valor del Documento:</label><input type="number" class="cheque-valor" placeholder="Cantidad numérica" step="0.01" value="${data.valor||''}"></div>
+        <button type="button" class="btn-remove-cheque">Eliminar</button>`;
+      chequeFieldsContainer.appendChild(div);
+      div.querySelector('.cheque-valor').addEventListener('input',calcularTotalCheques);
+      div.querySelector('.btn-remove-cheque').addEventListener('click',e=>{e.target.closest('.cheque-item').remove();calcularTotalCheques();});
+    }
+    function clearChequeFields(){chequeFieldsContainer.innerHTML='';calcularTotalCheques();}
+
+    function clearForm(){
+      const banco=bancoSeleccionSelect.value;
+      const prevModulo=numeroModuloInput.value; const prevCodigo=codigoInput.value;
+
+      mainForm.reset(); clearChequeFields(); renderDenominationFields();
+
+      numeroModuloInput.value=prevModulo; codigoInput.value=prevCodigo; persistIdent();
+      // idPaqueteInput.value=''; // descomenta si quieres borrar el ID al limpiar
+      valorTeoricoInput.value=''; diferenciaValoresInput.value=formatNumber(0,monedaValorSelect.value); diferenciaTotalFinalInput.value=formatNumber(0,monedaValorSelect.value);
+      diferenciaValoresInput.style.color='#B71C1C'; diferenciaTotalFinalInput.style.color='#2E7D32';
+      bancoSeleccionSelect.value=banco;
+    }
+
+    function loadCuadreForEdit(id){
+      const c=cuadresGuardados.find(x=>x.id===id); if(!c) return;
+      clearForm();
+      numeroModuloInput.value=c.numeroModulo||numeroModuloInput.value;
+      codigoInput.value=c.codigo||codigoInput.value;
+      persistIdent();
+      idPaqueteInput.value=c.idPaquete; monedaValorSelect.value=c.moneda; bancoSeleccionSelect.value=c.banco;
+      renderDenominationFields(); valorTeoricoInput.value=c.valorTeorico;
+      for(const k in c.denominaciones){const i=denominationFieldsContainer.querySelector(`input[data-denomination="${k}"]`); if(i) i.value=c.denominaciones[k];}
+      calcularTotalBilletesMonedas();
+      c.cheques.forEach(ch=>addChequeField(ch)); calcularTotalCheques();
+      calcularDiferenciaPrincipal(); calcularDiferenciaTotal();
+      alert(`Cuadre ID ${c.idPaquete} cargado para edición.`);
+    }
+
+    function deleteCuadre(id){
+      if(confirm(`¿Está seguro de eliminar el cuadre ID ${id}?`)){
+        cuadresGuardados=cuadresGuardados.filter(x=>x.id!==id);
+        localStorage.setItem('cuadresGuardados',JSON.stringify(cuadresGuardados));
+        renderSavedCuadres(); alert(`Cuadre ID ${id} eliminado.`);
+      }
+    }
+
+    function renderSavedCuadres(){
+      const cont=savedCuadresContainer; cont.innerHTML='';
+      if(cuadresGuardados.length===0){cont.innerHTML='<p style="width:100%;text-align:center;color:var(--text-secondary);">No hay cuadres guardados.</p>';return;}
+      cuadresGuardados.forEach(c=>{
+        const card=document.createElement('div'); card.classList.add('saved-cuadre-item'); card.dataset.id=c.id;
+        let chequeSummary=c.cheques.length>0?c.cheques.map(ch=>`${ch.banco} (${formatNumber(ch.valor,c.moneda)})`).join(', '):'Ninguno';
+        if(chequeSummary.length>50) chequeSummary=chequeSummary.substring(0,47)+'...';
+        card.innerHTML=`
+          <div class="id-paquete-display">ID: ${c.idPaquete}</div>
+          <p><strong>Módulo:</strong><span>${c.numeroModulo||'-'}</span></p>
+          <p><strong>Código:</strong><span>${c.codigo||'-'}</span></p>
+          <p><strong>Banco:</strong><span>${c.banco}</span></p>
+          <p><strong>Moneda:</strong><span>${c.moneda}</span></p>
+          <p><strong>Teórico:</strong><span>${formatNumber(c.valorTeorico,c.moneda)}</span></p>
+          <p><strong>Efectivo:</strong><span>${formatNumber(c.totalBilletesMonedas,c.moneda)}</span></p>
+          <p><strong>Cheques:</strong><span>${formatNumber(c.totalCheques,c.moneda)}</span></p>
+          <p><strong>Diferencia:</strong><span style="color:${c.diferenciaFinal===0?'#2E7D32':'#B71C1C'};">${formatNumber(c.diferenciaFinal,c.moneda)}</span></p>
+          <p style="font-size:12px;color:var(--text-secondary);">Guardado: ${c.fecha}</p>
+          <div style="display:flex;gap:8px;margin-top:6px;">
+            <button type="button" class="action-buttons" onclick="loadCuadreForEdit(${c.id})">Cargar</button>
+            <button type="button" class="action-buttons" onclick="deleteCuadre(${c.id})" style="background:linear-gradient(180deg,rgba(255,89,88,.16),rgba(255,89,88,.10));border-color:rgba(255,89,88,.35);color:#a40000;">Eliminar</button>
+          </div>`;
+        cont.appendChild(card);
+      });
+    }
+
+    /* ===== PDF mejorado: márgenes estrechos + columnas fijas y “Total” visible ===== */
+    async function printCuadres(){
+      const { jsPDF } = window.jspdf;
+      const doc=new jsPDF('p','pt','letter');
+
+      // Márgenes estrechos
+      const pageMargins={left:28,right:28,top:36,bottom:36};
+      const pageW=doc.internal.pageSize.width, pageH=doc.internal.pageSize.height;
+      const availableWidth=pageW-pageMargins.left-pageMargins.right;
+
+      // Tarjetas por fila (pon 2 si quieres aún más ancho)
+      const COLS=3;           // <--- cambia a 2 si prefieres más “aire”
+      const GAP_X=10, GAP_Y=18, SAFE=2;
+      const cardWidth=Math.floor((availableWidth - GAP_X*(COLS-1))/COLS) - SAFE;
+
+      let currentX=pageMargins.left, currentY=pageMargins.top, colIndex=0;
+
+      if(cuadresGuardados.length===0){alert("No hay cuadres guardados para generar el reporte en PDF.");return;}
+
+      const sym = (m)=>m==='GTQ'?'Q ':m==='USD'?'$ ':m==='EUR'?'€ ':'';
+
+      for(const c of cuadresGuardados){
+        const temp=document.createElement('div');
+        temp.style.width=`${cardWidth}px`;
+        temp.style.backgroundColor='#fff'; temp.style.color='#000';
+        temp.style.border='0.8px solid #C7CCD1'; temp.style.borderRadius='6px'; temp.style.padding='8px';
+        temp.style.boxSizing='border-box';
+        temp.style.fontFamily='system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
+        temp.style.lineHeight='1.25'; temp.style.fontSize='10.5px';
+
+        const tbl='width:100%;border-collapse:collapse;margin:5px 0;table-layout:fixed;';
+        const th='padding:4px;border:0.8px solid #C7CCD1;background:#EEF0F3;color:#000;font-weight:700;text-align:left;font-size:10px;';
+        const td='padding:3.5px;border:0.8px solid #D4D8DE;color:#000;font-size:10px;';
+        const tdr=td+'text-align:right;', tdc=td+'text-align:center;', zebra='background:#FAFBFC;';
+        const colgroup=`
+          <colgroup>
+            <col style="width:56%;">
+            <col style="width:18%;">
+            <col style="width:26%;">
+          </colgroup>
+        `;
+
+        const header=`
+          <table style="${tbl}">
+            <tbody>
+              <tr><td style="${td}"><strong>Módulo:</strong> ${c.numeroModulo||'-'}</td><td style="${td}"><strong>Código:</strong> ${c.codigo||'-'}</td></tr>
+              <tr><td style="${td}"><strong>ID / Bolsa:</strong> ${c.idPaquete}</td><td style="${td}"><strong>Banco:</strong> ${c.banco}</td></tr>
+              <tr><td style="${td}"><strong>Moneda:</strong> ${c.moneda}</td><td style="${td}"><strong>Valor Teórico:</strong> ${formatNumber(c.valorTeorico,c.moneda)}</td></tr>
+            </tbody>
+          </table>
+          <table style="${tbl}">
+            <tbody>
+              <tr><td style="${td}"><strong>Valor Contado:</strong> ${formatNumber(c.totalContado,c.moneda)}</td><td style="${td}"><strong>Diferencia:</strong> ${formatNumber(c.diferenciaPrincipal,c.moneda)}</td></tr>
+            </tbody>
+          </table>
+        `;
+
+        const den=denominaciones[c.moneda];
+
+        let billetes=`
+          ${colgroup}
+          <tr><th style="${th}">Denominación</th><th style="${th};text-align:right;">Cant.</th><th style="${th};text-align:right;">Total</th></tr>
+        `;
+        let added=false, zebraOn=false;
+        for(const k in c.denominaciones){
+          if(!k.startsWith('b_')) continue;
+          const qty=c.denominaciones[k];
+          if(qty>0){
+            const val=den.billetes[k]; const row=zebraOn?zebra:'';
+            const denText=val<1?val.toFixed(2):formatNumber(val,c.moneda).replace(/[,.]00$/,'');
+            billetes+=`<tr style="${row}"><td style="${td}">${sym(c.moneda)}${denText}</td><td style="${tdr}">${qty}</td><td style="${tdr}">${formatNumber(val*qty,c.moneda)}</td></tr>`;
+            added=true; zebraOn=!zebraOn;
+          }
+        }
+        if(!added) billetes+=`<tr><td colspan="3" style="${tdc}">Sin billetes</td></tr>`;
+
+        let monedas=`
+          ${colgroup}
+          <tr><th style="${th}">Denominación</th><th style="${th};text-align:right;">Cant.</th><th style="${th};text-align:right;">Total</th></tr>
+        `;
+        added=false; zebraOn=false;
+        for(const k in c.denominaciones){
+          if(!k.startsWith('m_')) continue;
+          const qty=c.denominaciones[k];
+          if(qty>0){
+            const val=den.monedas[k]; const row=zebraOn?zebra:'';
+            const denText=val<1?val.toFixed(2):formatNumber(val,c.moneda).replace(/[,.]00$/,'');
+            monedas+=`<tr style="${row}"><td style="${td}">${sym(c.moneda)}${denText}</td><td style="${tdr}">${qty}</td><td style="${tdr}">${formatNumber(val*qty,c.moneda)}</td></tr>`;
+            added=true; zebraOn=!zebraOn;
+          }
+        }
+        if(!added) monedas+=`<tr><td colspan="3" style="${tdc}">Sin monedas</td></tr>`;
+
+        let chequesHtml='';
+        if(c.cheques && c.cheques.length>0){
+          let rows=`
+            ${colgroup}
+            <tr><th style="${th}">Banco</th><th style="${th}">No. Doc.</th><th style="${th};text-align:right;">Valor</th></tr>
+          `;
+          zebraOn=false;
+          for(const ch of c.cheques){
+            const row=zebraOn?zebra:'';
+            rows+=`<tr style="${row}"><td style="${td}">${ch.banco}</td><td style="${td}">${ch.numero}</td><td style="${tdr}">${formatNumber(ch.valor,c.moneda)}</td></tr>`;
+            zebraOn=!zebraOn;
+          }
+          rows+=`<tr><td colspan="2" style="${td};font-weight:700;">Total Cheques</td><td style="${tdr};font-weight:700;">${formatNumber(c.totalCheques,c.moneda)}</td></tr>`;
+          chequesHtml=`<h5 style="margin:6px 0 4px 0;font-size:10.5px;text-align:center;color:#000;">Cheques</h5><table style="${tbl}"><tbody>${rows}</tbody></table>`;
+        } else {
+          chequesHtml=`<p style="font-size:10px;color:#000;text-align:center;margin:6px 0;">No hay cheques registrados.</p>`;
+        }
+
+        const foot=`
+          <p style="font-size:10px;color:#000;margin:2px 0;"><strong>Diferencia Final:</strong> <span style="color:${c.diferenciaFinal===0?'green':'red'};">${formatNumber(c.diferenciaFinal,c.moneda)}</span></p>
+          <p style="font-size:9px;color:#555;text-align:center;margin:6px 0 0 0;">Fecha: ${c.fecha}</p>
+          <div style="text-align:center;margin-top:6px;"><svg id="barcode-${c.id}"></svg></div>
+          <p style="font-size:9px;color:#555;text-align:left;margin:4px 0 0 0;">M.V.C.G.</p>
+        `;
+
+        temp.innerHTML=`
+          ${header}
+          <h5 style="margin:6px 0 4px 0;font-size:10.5px;text-align:center;color:#000;">Billetes</h5>
+          <table style="${tbl}"><tbody>${billetes}</tbody></table>
+          <h5 style="margin:6px 0 4px 0;font-size:10.5px;text-align:center;color:#000;">Monedas</h5>
+          <table style="${tbl}"><tbody>${monedas}</tbody></table>
+          <p style="font-size:10px;color:#000;margin:2px 0;"><strong>Total Efectivo:</strong> ${formatNumber(c.totalBilletesMonedas,c.moneda)}</p>
+          ${chequesHtml}
+          ${foot}
+        `;
+
+        document.body.appendChild(temp);
+
+        try{
+          JsBarcode(`#barcode-${c.id}`, c.idPaquete, {format:"CODE128",displayValue:true,height:36,width:1.35,margin:3,fontSize:10,textMargin:3});
+        }catch(e){console.error('Error barcode',e);}
+
+        try{
+          const canvas=await html2canvas(temp,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+          const img=canvas.toDataURL('image/png');
+          const imgW=cardWidth, imgH=canvas.height*(imgW/canvas.width);
+
+          if(colIndex>=COLS){colIndex=0;currentX=pageMargins.left;currentY+=imgH+GAP_Y;}
+          if(currentY+imgH>pageH-pageMargins.bottom){doc.addPage();currentX=pageMargins.left;currentY=pageMargins.top;colIndex=0;}
+          if(currentX+imgW>pageW-pageMargins.right){colIndex=0;currentX=pageMargins.left;currentY+=imgH+GAP_Y;}
+
+          doc.addImage(img,'PNG',currentX,currentY,imgW,imgH);
+
+          colIndex++;
+          if(colIndex<COLS){currentX+=imgW+GAP_X;}else{colIndex=0;currentX=pageMargins.left;currentY+=imgH+GAP_Y;}
+        }catch(err){
+          console.error("Error al capturar con html2canvas:",err);
+          alert("Hubo un error al generar el PDF. Revisa la consola para más detalles.");
+        }finally{
+          document.body.removeChild(temp);
+        }
+      }
+
+      doc.save('Reporte_Cuadres_Remesas.pdf');
+    }
+
+    function updateClock(){
+      const now=new Date();
+      digitalDate.textContent=now.toLocaleDateString('es-ES',{year:'numeric',month:'long',day:'numeric'});
+      const h=String(now.getHours()).padStart(2,'0'), m=String(now.getMinutes()).padStart(2,'0'), s=String(now.getSeconds()).padStart(2,'0');
+      digitalTime.textContent=`${h}:${m}:${s}`;
+    }
+
+    /* ===== Eventos ===== */
+    monedaValorSelect.addEventListener('change',()=>{renderDenominationFields();calcularTotalCheques();calcularDiferenciaPrincipal();});
+    valorTeoricoInput.addEventListener('input',calcularDiferenciaPrincipal);
+    btnOpenChequesModal.addEventListener('click',()=>openModal('cheques'));
+    btnOpenDenominationsModal.addEventListener('click',()=>{renderDenominationFields();openModal('denominations');});
+    btnAddCheque.addEventListener('click',()=>addChequeField());
+
+    btnGuardarCuadre.addEventListener('click',()=>{
+      const idP=idPaqueteInput.value.trim(); if(!idP){alert('Por favor, ingrese un ID de Paquete / No. de Bolsa.');return;}
+      const valorTeo=parseFloat(valorTeoricoInput.value)||0;
+      const totalCont=totalEfectivoContado+totalChequesContados;
+      const difPrin=totalCont-valorTeo; const difFinal=valorTeo-totalCont;
+
+      const cheques=[]; document.querySelectorAll('.cheque-item').forEach(it=>{
+        cheques.push({id:it.dataset.chequeId,banco:it.querySelector('.cheque-banco').value,numero:it.querySelector('.cheque-num-documento').value,valor:parseFloat(it.querySelector('.cheque-valor').value)||0});
+      });
+      const denData={}; document.querySelectorAll('.denomination-amount').forEach(inp=>denData[inp.dataset.denomination]=parseInt(inp.value)||0);
+
+      const nuevo={id:nextCuadreId++,numeroModulo:(numeroModuloInput.value||'').trim(),codigo:(codigoInput.value||'').trim(),
+        idPaquete:idP,moneda:monedaValorSelect.value,banco:bancoSeleccionSelect.value,valorTeorico:valorTeo,
+        totalContado:totalCont,diferenciaPrincipal:difPrin,totalBilletesMonedas:totalEfectivoContado,totalCheques:totalChequesContados,
+        diferenciaFinal:difFinal,cheques,denominaciones:denData,fecha:new Date().toLocaleString()};
+      cuadresGuardados.push(nuevo); localStorage.setItem('cuadresGuardados',JSON.stringify(cuadresGuardados));
+      alert('Cuadre guardado exitosamente!'); clearForm(); renderSavedCuadres();
+    });
+
+    btnGenerarPDF.addEventListener('click',printCuadres);
+    btnPrintCuadres.addEventListener('click',printCuadres);
+
+    btnEliminarCuadre.addEventListener('click',()=>{
+      const idToDelete=prompt('Ingrese el ID del paquete a eliminar:');
+      if(idToDelete){
+        const len=cuadresGuardados.length;
+        cuadresGuardados=cuadresGuardados.filter(c=>c.idPaquete!==idToDelete);
+        if(cuadresGuardados.length<len){localStorage.setItem('cuadresGuardados',JSON.stringify(cuadresGuardados));alert(`Cuadre ${idToDelete} eliminado.`);renderSavedCuadres();}
+        else alert(`No se encontró ningún cuadre con el ID ${idToDelete}.`);
+      }
+    });
+
+    btnBorrarTodo.addEventListener('click',()=>{
+      if(confirm('¿Está seguro de que desea borrar TODOS los cuadres guardados? Esta acción es irreversible.')){
+        localStorage.removeItem('cuadresGuardados'); cuadresGuardados=[]; nextCuadreId=1;
+        alert('Todos los cuadres han sido eliminados.'); clearForm(); renderSavedCuadres();
+      }
+    });
+
+    window.addEventListener('beforeunload',e=>{if(cuadresGuardados.length>0){e.preventDefault();e.returnValue='';}});
+
+    /* ===== Candado ===== */
+    const LOCK_KEY='ui_ident_locked';
+    function setIdentLocked(locked){
+      lockInfoBtn.setAttribute('aria-pressed',locked?'true':'false'); lockInfoBtn.textContent=locked?'🔒':'🔓';
+      identGroup.classList.toggle('locked',locked);
+      [numeroModuloInput,codigoInput].forEach(inp=>{inp.readOnly=locked; inp.tabIndex=locked?-1:0;});
+      idPaqueteInput.readOnly=false; idPaqueteInput.tabIndex=0;
+      localStorage.setItem(LOCK_KEY,locked?'1':'0');
+    }
+    lockInfoBtn.addEventListener('click',()=>{const now=lockInfoBtn.getAttribute('aria-pressed')!=='true'; setIdentLocked(now);});
+    (function initLock(){const saved=localStorage.getItem(LOCK_KEY); if(saved===null){localStorage.setItem(LOCK_KEY,'1'); setIdentLocked(true);} else setIdentLocked(saved==='1');})();
+
+    /* ===== Titlebar ===== */
+    btnMinimize?.addEventListener('click',()=>{const c=macWindow.querySelector('.window-content'); c.style.display=c.style.display==='none'?'':'none';});
+    btnZoom?.addEventListener('click',()=>macWindow.classList.toggle('max'));
+    btnClose?.addEventListener('click',()=>{macWindow.style.display='none'; reopenBtn.style.display='inline-flex';});
+    reopenBtn?.addEventListener('click',()=>{macWindow.style.display=''; reopenBtn.style.display='none';});
+
+    /* ===== Arranque ===== */
+    function tick(){const now=new Date(); digitalDate.textContent=now.toLocaleDateString('es-ES',{year:'numeric',month:'long',day:'numeric'}); digitalTime.textContent=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;}
+    document.addEventListener('DOMContentLoaded',()=>{loadPersistedIdent(); tick(); setInterval(tick,1000); renderDenominationFields(); renderSavedCuadres();});
+  </script>
+</body>
+</html>
